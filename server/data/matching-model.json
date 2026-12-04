@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "source": "synthetic",
+  "features": [
+    "budgetMargin",
+    "facilityCoverage",
+    "smokingMatch",
+    "sleepMatch",
+    "cleanlinessMatch",
+    "guestMatch",
+    "furnished",
+    "extraSeats"
+  ],
+  "weights": [
+    0.9471323359665196,
+    1.7072824561258795,
+    0.8232134439336637,
+    0.8898693313713386,
+    0.23057813990856882,
+    0.093452037148877,
+    0.010863365404849584,
+    -0.31212806717289426
+  ],
+  "bias": -2.189158478470304,
+  "trainingRows": 1920,
+  "holdoutRows": 480,
+  "holdoutRenters": 40,
+  "holdoutPrecisionAt3": 0.858,
+  "holdoutUnrankedPrecisionAt3": 0.333
+}

@@ -1,1 +1,4 @@
-data/
+data/*
+!data/flatmate.sqlite
+!data/matching-model.json
+!data/synthetic-training.csv
