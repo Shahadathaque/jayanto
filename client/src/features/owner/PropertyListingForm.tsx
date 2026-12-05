@@ -31,10 +31,16 @@ export function PropertyListingForm({ user }: { user: User | null }) {
   const [photos, setPhotos] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [photoError, setPhotoError] = useState('')
+  const [readingPhotos, setReadingPhotos] = useState(false)
   async function readPhotos(files: FileList | null) {
     if (!files) return
+    setReadingPhotos(true)
+    setPhotoError('')
+    setPhotos([])
     try {
-      const selected = Array.from(files).slice(0, 5)
+      const selected = Array.from(files)
+      if (selected.length > 5) throw new Error('Choose up to five photos.')
       if (
         selected.some(
           (file) => !file.type.startsWith('image/') || file.size > 200_000,
@@ -56,15 +62,20 @@ export function PropertyListingForm({ user }: { user: User | null }) {
       )
       setMessage('')
     } catch (error) {
-      setMessage(
+      setPhotoError(
         error instanceof Error ? error.message : 'Could not read photos',
       )
+    } finally {
+      setReadingPhotos(false)
     }
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (busy || readingPhotos || photoError) return
+    setMessage('')
     const form = event.currentTarget
     const data = new FormData(form)
+    const amenities = list(data, 'amenities')
     const seats = Number(data.get('availableSeats'))
     const capacity = Number(data.get('peoplePerRoom'))
     if (seats > capacity * Number(data.get('totalRooms'))) {
@@ -83,7 +94,7 @@ export function PropertyListingForm({ user }: { user: User | null }) {
         authorName: String(data.get('ownerName')).trim(),
         authorRole: 'Owner',
         description: String(data.get('description')).trim(),
-        amenities: list(data, 'amenities'),
+        amenities,
         image: photos[0] ?? '',
         photos,
         contact: String(data.get('contact')).trim(),
@@ -97,12 +108,12 @@ export function PropertyListingForm({ user }: { user: User | null }) {
         address: String(data.get('address')).trim(),
         totalRooms: Number(data.get('totalRooms')),
         bathrooms: Number(data.get('bathrooms')),
-        attachedBathroom: data.has('attachedBathroom'),
+        attachedBathroom: amenities.includes('Attached bathroom'),
         peoplePerRoom: capacity,
         availableSeats: seats,
-        furnished: data.has('furnished'),
-        cookingAccess: data.has('cookingAccess'),
-        cookingAccessories: data.has('cookingAccessories'),
+        furnished: amenities.includes('Furnished'),
+        cookingAccess: amenities.includes('Kitchen access'),
+        cookingAccessories: amenities.includes('Cooking utensils'),
         preferredRenters: list(data, 'preferredRenters'),
         restrictions: String(data.get('restrictions')).trim(),
         genderPreference: String(data.get('genderPreference')),
@@ -273,25 +284,6 @@ export function PropertyListingForm({ user }: { user: User | null }) {
             </label>
           ))}
         </fieldset>
-        <fieldset>
-          <legend>Room and kitchen details</legend>
-          <label>
-            <input type="checkbox" name="attachedBathroom" />
-            Attached bathroom
-          </label>
-          <label>
-            <input type="checkbox" name="furnished" />
-            Furniture provided
-          </label>
-          <label>
-            <input type="checkbox" name="cookingAccess" />
-            Cooking allowed
-          </label>
-          <label>
-            <input type="checkbox" name="cookingAccessories" />
-            Cooking accessories provided
-          </label>
-        </fieldset>
         <label>
           Smoking rules
           <select name="smoking">
@@ -365,10 +357,16 @@ export function PropertyListingForm({ user }: { user: User | null }) {
             ))}
           </div>
         )}
-        <button className="button" type="submit" disabled={busy}>
+        <button
+          className="button"
+          type="submit"
+          disabled={busy || readingPhotos || Boolean(photoError)}
+        >
           {busy ? 'Submitting…' : 'Submit for admin review'}
         </button>
       </form>
+      {photoError && <p role="alert">{photoError}</p>}
+      {readingPhotos && <p role="status">Preparing photos…</p>}
       {message && <p role="status">{message}</p>}
     </section>
   )

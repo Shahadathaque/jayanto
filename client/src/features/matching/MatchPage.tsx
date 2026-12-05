@@ -41,10 +41,12 @@ export function MatchPage() {
   const { user, loading } = useAuthContext()
   const [profile, setProfile] = useState<SearchProfile>(defaults)
   const [results, setResults] = useState<Recommendation[]>([])
+  const [savedProfile, setSavedProfile] = useState<SearchProfile | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [view, setView] = useState<'loading' | 'form' | 'results'>('loading')
   const [feedback, setFeedback] = useState<Record<string, string>>({})
+  const [pendingAction, setPendingAction] = useState<string | null>(null)
   useEffect(() => {
     if (!user) return
     let cancelled = false
@@ -56,9 +58,17 @@ export function MatchPage() {
           return
         }
         setProfile(saved)
+        setSavedProfile(saved)
         const matches = await getRecommendations(user.uid)
         if (!cancelled) {
           setResults(matches)
+          setFeedback(
+            Object.fromEntries(
+              matches
+                .filter((item) => item.feedback)
+                .map((item) => [item.listingId, item.feedback!]),
+            ),
+          )
           setView('results')
         }
       })
@@ -83,7 +93,16 @@ export function MatchPage() {
     setError('')
     try {
       await saveSearchProfile(user.uid, profile)
-      setResults(await getRecommendations(user.uid))
+      const matches = await getRecommendations(user.uid)
+      setResults(matches)
+      setFeedback(
+        Object.fromEntries(
+          matches
+            .filter((item) => item.feedback)
+            .map((item) => [item.listingId, item.feedback!]),
+        ),
+      )
+      setSavedProfile(profile)
       setView('results')
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Matching failed')
@@ -95,7 +114,9 @@ export function MatchPage() {
     listingId: string,
     action: 'saved' | 'dismissed' | 'contacted',
   ) {
-    if (!user) return
+    if (!user || pendingAction) return
+    setPendingAction(listingId)
+    setError('')
     try {
       await sendRecommendationFeedback(user.uid, listingId, action)
       setFeedback((current) => ({ ...current, [listingId]: action }))
@@ -107,6 +128,8 @@ export function MatchPage() {
       setError(
         cause instanceof Error ? cause.message : 'Could not save feedback',
       )
+    } finally {
+      setPendingAction(null)
     }
   }
   const update = <K extends keyof SearchProfile>(
@@ -115,19 +138,19 @@ export function MatchPage() {
   ) => setProfile((current) => ({ ...current, [key]: value }))
   if (loading)
     return (
-      <main className="match-page">
+      <section className="match-page">
         <p>Loading…</p>
-      </main>
+      </section>
     )
   if (!user)
     return (
-      <main className="match-page">
+      <section className="match-page">
         <h1>Find your best matches</h1>
         <p>Sign in to save your preferences and see recommendations.</p>
         <Link className="button" to="/login">
           Sign in
         </Link>
-      </main>
+      </section>
     )
   return (
     <div className="match-page">
@@ -267,7 +290,7 @@ export function MatchPage() {
             Maximum monthly budget (৳)
             <input
               type="number"
-              min="1"
+              min={Math.max(1, profile.budgetMin)}
               value={profile.budgetMax}
               onChange={(e) => update('budgetMax', Number(e.target.value))}
               required
@@ -401,6 +424,20 @@ export function MatchPage() {
           <button className="button" type="submit" disabled={busy}>
             {busy ? 'Finding matches…' : 'Find my matches'}
           </button>
+          {savedProfile && (
+            <button
+              className="button secondary"
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setProfile(savedProfile)
+                setView('results')
+                setError('')
+              }}
+            >
+              Cancel changes
+            </button>
+          )}
         </form>
       )}
       {error && <p role="alert">{error}</p>}
@@ -503,12 +540,16 @@ export function MatchPage() {
                 </small>
                 <button
                   type="button"
+                  disabled={
+                    pendingAction !== null || feedback[listing.id] === 'saved'
+                  }
                   onClick={() => void act(listing.id, 'saved')}
                 >
                   {feedback[listing.id] === 'saved' ? 'Saved ✓' : 'Save'}
                 </button>
                 <button
                   type="button"
+                  disabled={pendingAction !== null}
                   onClick={() => void act(listing.id, 'dismissed')}
                 >
                   Dismiss

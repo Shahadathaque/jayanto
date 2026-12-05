@@ -1009,3 +1009,131 @@
   gap: 12px;
   margin-top: 15px;
 }
+
+/* Moderation workspace refinements. */
+.live-listings {
+  border: 1px solid #dce7df;
+  padding: clamp(18px, 3vw, 32px);
+  box-shadow: 0 4px 20px #233f3204;
+}
+.live-listings > h2 {
+  margin-bottom: 10px;
+}
+.live-listings > p {
+  max-width: 720px;
+  color: #64766c;
+  margin-bottom: 20px;
+}
+.live-listing-grid button {
+  min-height: 120px;
+  padding: 20px;
+  gap: 10px;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.live-listing-grid button:hover,
+.live-listing-grid button.selected {
+  background: #edf5ef;
+  border-color: #247053;
+}
+.live-listing-grid button.selected {
+  box-shadow: 0 0 0 2px #d3e6d9;
+}
+.live-listing-grid button span,
+.live-listing-grid button small {
+  color: #617368;
+}
+.live-listing-detail {
+  padding-top: 24px;
+  display: grid;
+  gap: 14px;
+}
+.live-listing-detail h3 {
+  font-size: 1.4rem;
+}
+.live-listing-detail p {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.live-listing-detail textarea {
+  padding: 12px;
+  border: 1px solid #cbd9d0;
+  border-radius: 8px;
+  margin-top: 8px;
+}
+.review-actions button {
+  padding: 12px 22px;
+  border-radius: 8px;
+  background: #f7ece9;
+  color: #973d30;
+  font-weight: 650;
+}
+.review-actions button.primary {
+  background: #17755d;
+  color: #fff;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+[role='alert'] {
+  color: #9d352b;
+}
+@media (max-width: 650px) {
+  .panel {
+    display: block;
+  }
+  .sidebar {
+    position: static;
+    width: 100%;
+    min-height: auto;
+    padding: 20px;
+  }
+  .sidebar nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .sidebar nav button {
+    flex: 1;
+  }
+  .sidebar-bottom {
+    margin-top: 16px;
+  }
+  .workspace {
+    margin-left: 0;
+    min-width: 0;
+  }
+  .workspace > header {
+    padding: 16px 20px;
+  }
+  .workspace main {
+    padding: 24px 16px;
+  }
+  .workspace h1 {
+    font-size: 1.8rem;
+  }
+  .live-listing-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .review-actions {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 850px) {
+  .sidebar-bottom {
+    display: block;
+    padding-top: 12px;
+    margin-top: 12px;
+  }
+  .sidebar-bottom strong,
+  .sidebar-bottom p {
+    display: none;
+  }
+  .admin-signout-btn {
+    width: auto;
+    min-width: 110px;
+  }
+}

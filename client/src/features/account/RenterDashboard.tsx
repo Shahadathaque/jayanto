@@ -29,8 +29,7 @@ export function RenterDashboard() {
             rows.filter(
               (row) =>
                 ['Student', 'Roommate'].includes(row.authorRole) &&
-                (row.authorUid === user.uid ||
-                  row.authorName === user.displayName),
+                row.authorUid === user.uid,
             ),
           )
       })

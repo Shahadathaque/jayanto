@@ -16,7 +16,7 @@ def number(row, name):
 def features(row):
     budget = max(number(row, 'budgetMax'), 1)
     requests = number(row, 'facilityRequests')
-    return [max(0, min(1, (budget - number(row,'rent'))/budget)), number(row,'facilityMatches')/max(requests,1), number(row,'smokingMatch'), number(row,'sleepMatch'), max(0,1-number(row,'cleanlinessGap')/4), number(row,'guestMatch'), number(row,'furnished'), min(number(row,'seats')/4,1)]
+    return [max(0, min(1, (budget - number(row,'rent'))/budget)), max(0,min(1,number(row,'facilityMatches')/max(requests,1))), number(row,'smokingMatch'), number(row,'sleepMatch'), max(0,1-number(row,'cleanlinessGap')/4), number(row,'guestMatch'), number(row,'furnished'), max(0,min(number(row,'seats')/4,1))]
 
 def sigmoid(value):
     return 1/(1+math.exp(-max(-30,min(30,value))))
@@ -43,8 +43,25 @@ def main():
     args=parser.parse_args()
     with args.csv_file.open(encoding='utf-8-sig',newline='') as stream:
         raw=list(csv.DictReader(stream))
+    if any(not row.get('uid', '').strip() or not row.get('listingId', '').strip() for row in raw):
+        parser.error('Each interaction needs a renter and listing ID. No model was saved.')
     if len(raw)<50 or len({row['uid'] for row in raw})<10:
         parser.error('Need at least 50 labelled rows from 10 renters. No model was saved.')
+    try:
+        if any(not row.get('uid', '').strip() or not row.get('listingId', '').strip() for row in raw):
+            raise ValueError('Each interaction needs a renter and listing ID')
+        if len({(row['uid'], row['listingId']) for row in raw}) != len(raw):
+            raise ValueError('Use one current label per renter/listing pair')
+        for row in raw:
+            if not all(math.isfinite(number(row, name)) for name in ['budgetMax', 'rent', 'facilityMatches', 'facilityRequests', 'smokingMatch', 'sleepMatch', 'cleanlinessGap', 'guestMatch', 'furnished', 'seats', 'label']):
+                raise ValueError('Training values must be finite numbers')
+            vector = features(row)
+            if not all(math.isfinite(value) for value in vector) or not math.isfinite(number(row, 'label')):
+                raise ValueError('Training values must be finite numbers')
+            if number(row, 'label') not in (0, 1, 2):
+                raise ValueError('Labels must be 0, 1 or 2')
+    except (ValueError, TypeError) as error:
+        parser.error(f'{error}. No model was saved.')
     labels=[int(number(row,'label')>0) for row in raw]
     if min(sum(labels),len(labels)-sum(labels))<10:
         parser.error('Need at least 10 positive and 10 dismissed examples. No model was saved.')
@@ -59,6 +76,8 @@ def main():
     train=[item for item in data if item[0] not in held_out]
     test=[item for item in data if item[0] in held_out]
     if not train or not test: parser.error('Could not create a renter-level holdout')
+    if len({item[2] for item in train}) != 2 or len({item[2] for item in test}) != 2:
+        parser.error('Training and holdout splits must each contain positive and negative examples. No model was saved.')
     weights=[0.0]*len(FEATURES)
     bias=0.0
     rng=random.Random(42)

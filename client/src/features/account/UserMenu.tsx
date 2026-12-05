@@ -20,8 +20,21 @@ export function UserMenu() {
         setOpen(false)
       }
     }
+    function handleKey(event: KeyboardEvent) {
+      if (
+        event.key === 'Escape' &&
+        menuRef.current?.querySelector('[role="menu"]')
+      ) {
+        setOpen(false)
+        menuRef.current?.querySelector('button')?.focus()
+      }
+    }
     document.addEventListener('mousedown', handleClick)
-    return () => document.removeEventListener('mousedown', handleClick)
+    document.addEventListener('keydown', handleKey)
+    return () => {
+      document.removeEventListener('mousedown', handleClick)
+      document.removeEventListener('keydown', handleKey)
+    }
   }, [])
 
   if (!user) return null

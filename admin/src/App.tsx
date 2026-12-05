@@ -86,7 +86,7 @@ export default function App() {
       <div className="workspace">
         <header>
           <span>Platform moderation</span>
-          <span className="demo-badge">SQLite · Live</span>
+          <span className="demo-badge">Review workspace</span>
         </header>
         <main>
           <p className="eyebrow">FLATMATE BD ADMIN</p>
@@ -98,7 +98,11 @@ export default function App() {
               ? 'Approve or reject pending posts. Approved posts appear in public search and recommendations.'
               : 'Manage registered renter and owner accounts.'}
           </p>
-          {view === 'listings' ? <ListingReview /> : <UsersView />}
+          {view === 'listings' ? (
+            <ListingReview />
+          ) : (
+            <UsersView currentAdminUid={adminUser.uid} />
+          )}
         </main>
         <footer>FlatMate BD · Admin workspace</footer>
       </div>

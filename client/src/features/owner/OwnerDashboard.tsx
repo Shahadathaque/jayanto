@@ -101,6 +101,11 @@ export function OwnerDashboard() {
                   </p>
                 )}
               </div>
+              {post.status === 'approved' && (
+                <Link className="text-link" to={`/rooms/${post.id}`}>
+                  View published post
+                </Link>
+              )}
               <span className={`dashboard-status ${post.status}`}>
                 {post.status}
               </span>

@@ -11,13 +11,7 @@
  */
 
 import { useEffect, useState } from 'react'
-import {
-  fetchUsers,
-  setUserStatus,
-  setUserRole,
-  removeUser,
-  USER_PANEL_COLLECTIONS,
-} from '@shared'
+import { fetchUsers, setUserStatus, setUserRole, removeUser } from '@shared'
 import type { UserProfile, UserPanel } from '@shared'
 
 type UserRow = UserProfile & { id: string }
@@ -65,7 +59,7 @@ function Avatar({ user }: { user: UserRow }) {
   return <span className="u-avatar-initials">{initials}</span>
 }
 
-export function UsersView() {
+export function UsersView({ currentAdminUid }: { currentAdminUid: string }) {
   const [panel, setPanel] = useState<UserPanel>('client')
   const [users, setUsers] = useState<UserRow[]>([])
   const [loading, setLoading] = useState(true)
@@ -133,8 +127,11 @@ export function UsersView() {
     setBusy(true)
     try {
       await setUserRole(uid, role, panel)
-      setUsers((prev) => prev.map((u) => (u.id === uid ? { ...u, role } : u)))
-      setNotice(`Role updated to "${role}".`)
+      setUsers((prev) => prev.filter((u) => u.id !== uid))
+      setSelected(null)
+      setNotice(
+        `Moved user to the ${role === 'owner' ? 'Owner' : 'Client'} users tab. The user must sign in to that workspace again.`,
+      )
     } catch {
       setNotice('Failed to update role.')
     } finally {
@@ -145,7 +142,7 @@ export function UsersView() {
   async function handleRemove(uid: string, name: string) {
     if (
       !confirm(
-        `Remove user "${name}" from ${USER_PANEL_COLLECTIONS[panel]}? This cannot be undone.`,
+        `Remove the platform profile for "${name}"? This cannot be undone.`,
       )
     )
       return
@@ -174,9 +171,15 @@ export function UsersView() {
           <button
             key={t.key}
             aria-pressed={panel === t.key}
-            onClick={() => setPanel(t.key)}
+            disabled={busy}
+            onClick={() => {
+              setUsers([])
+              setPanel(t.key)
+              setRoleFilter('all')
+              setStatusFilter('all')
+            }}
           >
-            {t.label} ({USER_PANEL_COLLECTIONS[t.key]})
+            {t.label}
           </button>
         ))}
       </div>
@@ -186,7 +189,7 @@ export function UsersView() {
         <div>
           <span>Total users</span>
           <strong>{users.length}</strong>
-          <small>Registered via Google</small>
+          <small>Local accounts</small>
         </div>
         <div>
           <span>Active</span>
@@ -404,9 +407,17 @@ export function UsersView() {
 
           {/* Admin actions */}
           <div className="u-actions-section">
-            <h3>Change role</h3>
+            <h3>Account workspace</h3>
+            <p>
+              {panel === 'admin'
+                ? 'Administrator accounts require password credentials.'
+                : 'Moving a user changes their workspace. Their existing posts remain under their name.'}
+            </p>
             <div className="u-action-row">
-              {ROLE_OPTIONS.map((r) => (
+              {(panel === 'admin'
+                ? (['admin'] as const)
+                : (['client', 'owner'] as const)
+              ).map((r) => (
                 <button
                   key={r}
                   className={activeUser.role === r ? 'primary' : 'secondary'}
@@ -435,7 +446,11 @@ export function UsersView() {
                 className={
                   activeUser.status === 'suspended' ? 'danger' : 'secondary'
                 }
-                disabled={busy || activeUser.status === 'suspended'}
+                disabled={
+                  busy ||
+                  activeUser.status === 'suspended' ||
+                  activeUser.id === currentAdminUid
+                }
                 onClick={() => handleStatusChange(activeUser.id, 'suspended')}
               >
                 Suspend user
@@ -446,12 +461,12 @@ export function UsersView() {
           <div className="u-actions-section u-danger-zone">
             <h3>Danger zone</h3>
             <p>
-              Removing a user deletes their platform profile only. Their Google
-              account and login are unaffected.
+              Removing a user deletes their platform profile only. Their local
+              browser sign-in is separate from this profile.
             </p>
             <button
               className="danger"
-              disabled={busy}
+              disabled={busy || activeUser.id === currentAdminUid}
               onClick={() =>
                 handleRemove(
                   activeUser.id,

@@ -14,13 +14,20 @@ export function ListingReview() {
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
   async function refresh() {
     try {
       setRows(await fetchListings())
+      setLoadError(false)
+      setError('')
     } catch (cause) {
+      setLoadError(true)
       setError(
         cause instanceof Error ? cause.message : 'Could not load listings',
       )
+    } finally {
+      setLoading(false)
     }
   }
   useEffect(() => {
@@ -54,15 +61,19 @@ export function ListingReview() {
         {pendingCount} {pendingCount === 1 ? 'post' : 'posts'} awaiting approval
       </h2>
       <p>
-        Owner properties and renter roommate posts are stored in SQLite. Select
-        a pending post below, then approve or reject it. Approved posts appear
-        in public search.
+        Select a pending post below, then approve or reject it. Approved posts
+        appear in public search.
       </p>
       <label>
         Show{' '}
         <select
           value={status}
-          onChange={(e) => setStatus(e.target.value as typeof status)}
+          onChange={(e) => {
+            setStatus(e.target.value as typeof status)
+            setSelected(null)
+            setReason('')
+            setError('')
+          }}
         >
           <option value="pending">Pending</option>
           <option value="approved">Approved</option>
@@ -70,7 +81,15 @@ export function ListingReview() {
           <option value="all">All</option>
         </select>
       </label>
-      {error && <p role="alert">{error}</p>}
+      {loading && <p role="status">Loading posts…</p>}
+      {error && (
+        <div role="alert">
+          <p>{error}</p>
+          {loadError && (
+            <button onClick={() => void refresh()}>Try again</button>
+          )}
+        </div>
+      )}
       <div className="live-listing-grid">
         {rows
           .filter((row) => status === 'all' || row.status === status)
@@ -79,7 +98,13 @@ export function ListingReview() {
               type="button"
               key={row.id}
               className={selected === row.id ? 'selected' : ''}
-              onClick={() => setSelected(row.id)}
+              aria-pressed={selected === row.id}
+              disabled={busy}
+              onClick={() => {
+                setSelected(row.id)
+                setReason('')
+                setError('')
+              }}
             >
               <strong>{row.title}</strong>
               <span>
@@ -91,9 +116,11 @@ export function ListingReview() {
             </button>
           ))}
       </div>
-      {!rows.some((row) => status === 'all' || row.status === status) && (
-        <p>No {status === 'all' ? '' : status} posts in this view.</p>
-      )}
+      {!loading &&
+        !error &&
+        !rows.some((row) => status === 'all' || row.status === status) && (
+          <p>No {status === 'all' ? '' : status} posts in this view.</p>
+        )}
       {active && (
         <div className="live-listing-detail">
           <h3>{active.title}</h3>

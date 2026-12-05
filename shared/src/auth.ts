@@ -38,6 +38,16 @@ export async function signInLocally(
   if (!name) throw new Error('Name is required')
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
     throw new Error('A valid email is required')
+  const response = await fetch(
+    `/api/users/${role}/${encodeURIComponent(email)}`,
+  )
+  if (!response.ok)
+    throw new Error(
+      'Could not check your account. Try again when the API is available.',
+    )
+  const profile = (await response.json()) as { status?: string } | null
+  if (profile?.status === 'suspended')
+    throw new Error('This account is suspended. Contact the administrator.')
   const user = {
     uid: email,
     role,
@@ -97,6 +107,17 @@ export async function verifyAdminSession(): Promise<void> {
   if (!response.ok) throw new Error('Admin session expired')
 }
 export async function signOutUser(): Promise<void> {
+  const token = localStorage.getItem(adminTokenKey)
+  if (token) {
+    try {
+      await fetch('/api/auth/admin', {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      })
+    } catch {
+      /* Local sign-out still works when offline. */
+    }
+  }
   localStorage.removeItem(adminTokenKey)
   publish(null)
 }

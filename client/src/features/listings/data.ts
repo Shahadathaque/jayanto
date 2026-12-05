@@ -7,6 +7,7 @@ export type PostType =
   | 'Sublet needed'
 export interface Listing {
   id: string
+  createdAt?: string
   title: string
   area: string
   rent: number

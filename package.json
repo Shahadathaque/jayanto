@@ -16,13 +16,14 @@
     "check": "npm --prefix shared run check && npm --prefix client run check && npm --prefix admin run check",
     "dev:api": "node server/index.js",
     "create-admin": "node server/create-admin.js",
-    "test:matching": "node --test server/matching.test.js",
+    "test:matching": "node --test server/matching.test.js server/ranker.test.js",
     "test:approval": "node --test server/approval.test.js",
     "seed:demo": "python3 scripts/import-data.py --listings scripts/listings-template.csv --profiles scripts/profiles-template.csv",
     "export:feedback": "python3 scripts/export-feedback.py /tmp/flatmate-feedback.csv",
     "train:ranker": "python3 scripts/train-ranker.py /tmp/flatmate-feedback.csv",
     "train:demo": "python3 scripts/generate-synthetic-interactions.py server/data/synthetic-training.csv && python3 scripts/train-ranker.py server/data/synthetic-training.csv",
-    "seed:showcase": "node server/seed-demo.js"
+    "seed:showcase": "node server/seed-demo.js",
+    "test:ml": "node --test server/ranker.test.js && python3 -B scripts/test-ranker.py"
   },
   "type": "module"
 }

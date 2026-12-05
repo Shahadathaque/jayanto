@@ -1,3 +1,5 @@
+import livingRoomPhoto from './assets/hero/shared-living-room.jpg'
+import bedroomPhoto from './assets/hero/cozy-bedroom.jpg'
 import { areaSuggestions, instituteSuggestions } from './config/choices'
 import { MatchPage } from './features/matching/MatchPage'
 import { RenterDashboard } from './features/account/RenterDashboard'
@@ -18,12 +20,7 @@ import {
   useNavigate,
   useParams,
 } from 'react-router-dom'
-import {
-  filterListings,
-  initialListings,
-  money,
-  postTypes,
-} from './features/listings/data'
+import { filterListings, money, postTypes } from './features/listings/data'
 import type { Listing, PostType } from './features/listings/data'
 
 function RoomImage({ listing }: { listing: Listing }) {
@@ -67,7 +64,10 @@ function Card({ listing }: { listing: Listing }) {
         </div>
         <div className="price">
           <strong>৳{money(listing.rent)}</strong>
-          <span> / month</span>
+          <span>
+            {' '}
+            / month{listing.rentBasis ? ` · ${listing.rentBasis}` : ''}
+          </span>
         </div>
         <div className="card-footer">
           <span className="avatar">{listing.author.slice(0, 1)}</span>
@@ -87,7 +87,17 @@ function Card({ listing }: { listing: Listing }) {
     </article>
   )
 }
-function Feed({ listings }: { listings: Listing[] }) {
+function Feed({
+  listings,
+  fetching,
+  error,
+  refresh,
+}: {
+  listings: Listing[]
+  fetching: boolean
+  error: string
+  refresh: () => void
+}) {
   const [query, setQuery] = useState('')
   const [type, setType] = useState('')
   const [maxRent, setMaxRent] = useState('')
@@ -96,6 +106,18 @@ function Feed({ listings }: { listings: Listing[] }) {
   const [restriction, setRestriction] = useState('')
   const [gender, setGender] = useState('')
   const [renter, setRenter] = useState('')
+  function clearFilters() {
+    setQuery('')
+    setType('')
+    setMaxRent('')
+    setFacility('')
+    setGender('')
+    setRenter('')
+    setRestriction('')
+  }
+  const hasFilters = Boolean(
+    query || type || maxRent || facility || gender || renter || restriction,
+  )
   const filtered = filterListings(
     listings,
     query,
@@ -121,7 +143,10 @@ function Feed({ listings }: { listings: Listing[] }) {
     filtered.sort((a, b) =>
       sort === 'low' ? a.rent - b.rent : b.rent - a.rent,
     )
-  else filtered.reverse()
+  else
+    filtered.sort((a, b) =>
+      (b.createdAt ?? '').localeCompare(a.createdAt ?? ''),
+    )
   return (
     <>
       <section className="hero">
@@ -144,18 +169,18 @@ function Feed({ listings }: { listings: Listing[] }) {
           </div>
         </div>
         <div className="hero-art" aria-hidden="true">
-          <div className="window">
-            <i />
-            <i />
-            <i />
-            <i />
+          <div className="hero-photo hero-photo-main">
+            <img
+              src={livingRoomPhoto}
+              alt=""
+              width="1200"
+              height="675"
+              fetchPriority="high"
+            />
           </div>
-          <div className="art-plant">✦</div>
-          <div className="sofa">
-            <i />
-            <i />
+          <div className="hero-photo hero-photo-secondary">
+            <img src={bedroomPhoto} alt="" width="800" height="800" />
           </div>
-          <div className="rug" />
           <div className="art-note">
             A little space.
             <br />
@@ -198,62 +223,67 @@ function Feed({ listings }: { listings: Listing[] }) {
           </select>
         </label>
       </section>
-      <section className="advanced-filters" aria-label="More filters">
-        <label>
-          Facility
-          <select
-            value={facility}
-            onChange={(e) => setFacility(e.target.value)}
-          >
-            <option value="">Any facility</option>
-            {[
-              'Wi-Fi',
-              'Furnished',
-              'Kitchen access',
-              'Cooking utensils',
-              'Attached bathroom',
-              'Balcony',
-              'Lift',
-              'Parking',
-              'Security',
-            ].map((x) => (
-              <option key={x}>{x}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Gender or household
-          <select value={gender} onChange={(e) => setGender(e.target.value)}>
-            <option value="">Any</option>
-            <option value="male">Male</option>
-            <option value="female">Female</option>
-            <option value="family">Family</option>
-          </select>
-        </label>
-        <label>
-          Renter type
-          <select value={renter} onChange={(e) => setRenter(e.target.value)}>
-            <option value="">Any</option>
-            {[
-              'Male student',
-              'Female student',
-              'Family',
-              'Bachelor',
-              'Professional',
-            ].map((x) => (
-              <option key={x}>{x}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Exclude restrictions containing
-          <input
-            value={restriction}
-            onChange={(e) => setRestriction(e.target.value)}
-            placeholder="e.g. pets"
-          />
-        </label>
-      </section>
+      <details className="filter-disclosure">
+        <summary>
+          More filters <span>Facilities, household & preferences</span>
+        </summary>
+        <section className="advanced-filters" aria-label="More filters">
+          <label>
+            Facility
+            <select
+              value={facility}
+              onChange={(e) => setFacility(e.target.value)}
+            >
+              <option value="">Any facility</option>
+              {[
+                'Wi-Fi',
+                'Furnished',
+                'Kitchen access',
+                'Cooking utensils',
+                'Attached bathroom',
+                'Balcony',
+                'Lift',
+                'Parking',
+                'Security',
+              ].map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Gender or household
+            <select value={gender} onChange={(e) => setGender(e.target.value)}>
+              <option value="">Any</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+              <option value="family">Family</option>
+            </select>
+          </label>
+          <label>
+            Renter type
+            <select value={renter} onChange={(e) => setRenter(e.target.value)}>
+              <option value="">Any</option>
+              {[
+                'Male student',
+                'Female student',
+                'Family',
+                'Bachelor',
+                'Professional',
+              ].map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Exclude restrictions containing
+            <input
+              value={restriction}
+              onChange={(e) => setRestriction(e.target.value)}
+              placeholder="e.g. pets"
+            />
+          </label>
+        </section>
+      </details>
       <div className="feed-layout">
         <section>
           <div className="section-heading">
@@ -283,29 +313,45 @@ function Feed({ listings }: { listings: Listing[] }) {
           </div>
           <p className="results" aria-live="polite">
             {filtered.length} {filtered.length === 1 ? 'place' : 'places'} to
-            explore <span>· Sample listings</span>
-          </p>
-          {filtered.length ? (
-            <div className="room-grid">
-              {filtered.map((p) => (
-                <Card key={p.id} listing={p} />
-              ))}
-            </div>
-          ) : (
-            <div className="empty">
-              <h3>No rooms match these filters</h3>
-              <p>Try a different area or a higher budget.</p>
+            explore <span>· Approved listings</span>
+            {hasFilters && (
               <button
-                onClick={() => {
-                  setQuery('')
-                  setType('')
-                  setMaxRent('')
-                }}
+                type="button"
+                className="clear-filters"
+                onClick={clearFilters}
               >
                 Clear filters
               </button>
+            )}
+          </p>
+          {fetching && (
+            <p className="feed-notice" role="status">
+              Loading available places…
+            </p>
+          )}
+          {error && (
+            <div className="feed-notice" role="alert">
+              <p>{error}</p>
+              <button className="button secondary" onClick={refresh}>
+                Try again
+              </button>
             </div>
           )}
+          {!fetching &&
+            !error &&
+            (filtered.length ? (
+              <div className="room-grid">
+                {filtered.map((p) => (
+                  <Card key={p.id} listing={p} />
+                ))}
+              </div>
+            ) : (
+              <div className="empty">
+                <h3>No rooms match these filters</h3>
+                <p>Try a different area or a higher budget.</p>
+                <button onClick={clearFilters}>Clear filters</button>
+              </div>
+            ))}
         </section>
         <aside className="feed-aside">
           <div className="share-card">
@@ -348,8 +394,12 @@ function PostForm({ add }: { add: (listing: Listing) => void }) {
   const role = 'Roommate'
   const [posterType, setPosterType] = useState('student')
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    if (busy) return
+    setBusy(true)
+    setError('')
     const data = new FormData(e.currentTarget)
     const listing: Listing = {
       id: crypto.randomUUID(),
@@ -390,16 +440,18 @@ function PostForm({ add }: { add: (listing: Listing) => void }) {
         .filter(Boolean),
     }
     try {
-      await createListing({
+      const id = await createListing({
         ...listing,
         authorUid: user?.uid ?? listing.author,
         authorName: listing.author,
         authorRole: 'Roommate',
       })
-      add(listing)
+      add({ ...listing, id })
       navigate('/submitted')
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not submit post')
+    } finally {
+      setBusy(false)
     }
   }
   if (!user || user.role === 'owner')
@@ -654,16 +706,33 @@ function PostForm({ add }: { add: (listing: Listing) => void }) {
           </select>
         </label>
         {error && <p role="alert">{error}</p>}
-        <button className="button" type="submit">
-          Submit for approval
+        <button className="button" type="submit" disabled={busy}>
+          {busy ? 'Submitting…' : 'Submit for approval'}
         </button>
       </form>
     </section>
   )
 }
-function Detail({ listings }: { listings: Listing[] }) {
+function Detail({
+  listings,
+  fetching,
+  error,
+}: {
+  listings: Listing[]
+  fetching: boolean
+  error: string
+}) {
   const { id } = useParams()
   const listing = listings.find((p) => p.id === id && p.status === 'approved')
+  if (!listing && fetching) return <p role="status">Loading room details…</p>
+  if (!listing && error)
+    return (
+      <div className="empty" role="alert">
+        <h1>Could not load this room</h1>
+        <p>{error}</p>
+        <Link to="/">Back to search</Link>
+      </div>
+    )
   if (!listing)
     return (
       <div className="empty">
@@ -681,6 +750,24 @@ function Detail({ listings }: { listings: Listing[] }) {
       <h1>{listing.title}</h1>
       <div className="price">
         <strong>৳{money(listing.rent)}</strong> / month
+      </div>
+      <div className="detail-facts">
+        <div>
+          <span>Rent basis</span>
+          <strong>{listing.rentBasis || 'Ask the poster'}</strong>
+        </div>
+        <div>
+          <span>One-time deposit</span>
+          <strong>
+            {listing.deposit == null
+              ? 'Ask the poster'
+              : `৳${money(listing.deposit)}`}
+          </strong>
+        </div>
+        <div>
+          <span>Utilities</span>
+          <strong>{listing.utilities || 'Ask the poster'}</strong>
+        </div>
       </div>
       <p>{listing.description}</p>
       <div className="amenities">
@@ -744,7 +831,17 @@ function Detail({ listings }: { listings: Listing[] }) {
       )}
       {listing.contact && (
         <p>
-          <strong>Contact:</strong> {listing.contact}
+          <strong>Contact:</strong>{' '}
+          <a
+            className="text-link"
+            href={
+              listing.contact.includes('@')
+                ? `mailto:${listing.contact}`
+                : `tel:${listing.contact.replace(/[^+\d]/g, '')}`
+            }
+          >
+            {listing.contact}
+          </a>
         </p>
       )}
       <h2>Posted by {listing.author}</h2>
@@ -756,22 +853,48 @@ function Detail({ listings }: { listings: Listing[] }) {
   )
 }
 export default function App() {
-  const [listings, setListings] = useState(initialListings)
+  const [listings, setListings] = useState<Listing[]>([])
+  const [fetching, setFetching] = useState(true)
+  const [feedError, setFeedError] = useState('')
+  const [revision, setRevision] = useState(0)
   useEffect(() => {
-    fetchListings('approved')
-      .then((rows) =>
-        setListings([
-          ...initialListings,
-          ...(rows.map((row: ListingData & { id: string }) => ({
-            ...row,
-            author: row.authorName,
-            role: row.authorRole,
-            image: row.image || 'photo-1615874959474-d609969a20ed',
-          })) as Listing[]),
-        ]),
-      )
-      .catch(console.error)
-  }, [])
+    let cancelled = false
+    async function load() {
+      try {
+        const rows = await fetchListings('approved')
+        if (!cancelled) {
+          setListings(
+            rows.map((row: ListingData & { id: string }) => ({
+              ...row,
+              author: row.authorName,
+              role: row.authorRole,
+              type: row.type as PostType,
+              image: row.image || 'photo-1615874959474-d609969a20ed',
+            })),
+          )
+          setFeedError('')
+        }
+      } catch {
+        if (!cancelled)
+          setFeedError(
+            'We could not load listings. Check that the local API is running and try again.',
+          )
+      } finally {
+        if (!cancelled) setFetching(false)
+      }
+    }
+    void load()
+    const refresh = () => {
+      void load()
+    }
+    window.addEventListener('focus', refresh)
+    const timer = window.setInterval(refresh, 30000)
+    return () => {
+      cancelled = true
+      window.removeEventListener('focus', refresh)
+      window.clearInterval(timer)
+    }
+  }, [revision])
   const { user, loading } = useAuthContext()
   return (
     <BrowserRouter>
@@ -789,9 +912,7 @@ export default function App() {
           <NavLink to={user?.role === 'owner' ? '/owner' : '/dashboard'}>
             Dashboard
           </NavLink>
-          {user?.role !== 'owner' && (
-            <NavLink to="/matches">My matches</NavLink>
-          )}
+          {user?.role !== 'owner' && <NavLink to="/matches">For You</NavLink>}
         </nav>
         <div className="header-actions">
           <Link
@@ -815,7 +936,20 @@ export default function App() {
       <main id="main" tabIndex={-1}>
         <Routes>
           <Route path="/login" element={<GoogleLoginPage />} />
-          <Route path="/" element={<Feed listings={listings} />} />
+          <Route
+            path="/"
+            element={
+              <Feed
+                listings={listings}
+                fetching={fetching}
+                error={feedError}
+                refresh={() => {
+                  setFetching(true)
+                  setRevision((value) => value + 1)
+                }}
+              />
+            }
+          />
           <Route
             path="/dashboard"
             element={
@@ -839,7 +973,16 @@ export default function App() {
               <PostForm add={(p) => setListings((prev) => [...prev, p])} />
             }
           />
-          <Route path="/rooms/:id" element={<Detail listings={listings} />} />
+          <Route
+            path="/rooms/:id"
+            element={
+              <Detail
+                listings={listings}
+                fetching={fetching}
+                error={feedError}
+              />
+            }
+          />
           <Route
             path="/submitted"
             element={
@@ -875,7 +1018,9 @@ export default function App() {
           FlatMate<span>BD</span>
         </Link>
         <p>A place for you. People like you.</p>
-        <small>FlatMate BD · Sample posts and illustrative photos</small>
+        <small>
+          FlatMate BD · Community listings · Photos may be illustrative
+        </small>
       </footer>
     </BrowserRouter>
   )

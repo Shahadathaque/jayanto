@@ -169,6 +169,7 @@ export interface SearchProfile {
   about: string
 }
 export interface Recommendation {
+  feedback?: 'saved' | 'contacted'
   listingId: string
   listing: ListingData & { id: string }
   score: number
